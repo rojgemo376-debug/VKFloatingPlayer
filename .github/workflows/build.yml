@@ -25,18 +25,21 @@ jobs:
         shell: bash
         run: |
           set -e
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
-          echo "SDK: $SDK_ROOT"
+
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
 
           SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" \
-            -type f -name sdkmanager 2>/dev/null \
+            -type f -name sdkmanager \
             | sort -V | tail -n 1)
 
-          test -n "$SDKMANAGER"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found"
+            exit 1
+          fi
 
-          yes | "$SDKMANAGER" --licenses || true
+          yes | "$SDKMANAGER" --licenses
 
-          "$SDKMANAGER" --install \
+          "$SDKMANAGER" \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "platform-tools"
