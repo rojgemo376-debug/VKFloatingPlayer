@@ -1,26 +1,4 @@
 
-name: Build Android APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
       - name: Install Android SDK packages
         shell: bash
         run: |
@@ -28,33 +6,25 @@ jobs:
 
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
 
+          echo "SDK root: $SDK_ROOT"
+
           SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" \
-            -type f -name sdkmanager \
+            -type f -name sdkmanager 2>/dev/null \
             | sort -V | tail -n 1)
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager not found"
+            echo "ERROR: sdkmanager not found"
             exit 1
           fi
 
-          yes | "$SDKMANAGER" --licenses
+          echo "Using: $SDKMANAGER"
+
+          yes | "$SDKMANAGER" \
+            --sdk_root="$SDK_ROOT" --licenses
 
           "$SDKMANAGER" \
+            --sdk_root="$SDK_ROOT" \
+            --install \
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "platform-tools"
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
-      - name: Build APK
-        run: gradle :app:assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: VK-Floating-Player
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
